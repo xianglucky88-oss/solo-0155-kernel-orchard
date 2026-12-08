@@ -1,0 +1,436 @@
+{
+  "name": "Kernel Orchard",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "__init__",
+      "responsibility": "公开 API 导出",
+      "paths": [
+        "kernelorchard/__init__.py"
+      ]
+    },
+    {
+      "id": "acquisition",
+      "responsibility": "实现 Acquisition",
+      "paths": [
+        "kernelorchard/acquisition.py"
+      ]
+    },
+    {
+      "id": "calibration",
+      "responsibility": "实现 Calibration、calibrate",
+      "paths": [
+        "kernelorchard/calibration.py"
+      ]
+    },
+    {
+      "id": "campaign",
+      "responsibility": "实现 Campaign",
+      "paths": [
+        "kernelorchard/campaign.py"
+      ]
+    },
+    {
+      "id": "candidate",
+      "responsibility": "实现 Candidate",
+      "paths": [
+        "kernelorchard/candidate.py"
+      ]
+    },
+    {
+      "id": "cholesky",
+      "responsibility": "实现 NotPositiveDefinite、cholesky",
+      "paths": [
+        "kernelorchard/cholesky.py"
+      ]
+    },
+    {
+      "id": "conditioning",
+      "responsibility": "实现 condition",
+      "paths": [
+        "kernelorchard/conditioning.py"
+      ]
+    },
+    {
+      "id": "confidence",
+      "responsibility": "实现 confidence_interval",
+      "paths": [
+        "kernelorchard/confidence.py"
+      ]
+    },
+    {
+      "id": "covariance",
+      "responsibility": "实现 training_covariance、cross_covariance",
+      "paths": [
+        "kernelorchard/covariance.py"
+      ]
+    },
+    {
+      "id": "dataset",
+      "responsibility": "实现 Dataset",
+      "paths": [
+        "kernelorchard/dataset.py"
+      ]
+    },
+    {
+      "id": "distance_rule",
+      "responsibility": "实现 validate_distance、separated",
+      "paths": [
+        "kernelorchard/distance_rule.py"
+      ]
+    },
+    {
+      "id": "eligibility",
+      "responsibility": "实现 checked_pool、eligible",
+      "paths": [
+        "kernelorchard/eligibility.py"
+      ]
+    },
+    {
+      "id": "fit",
+      "responsibility": "实现 Posterior、fit",
+      "paths": [
+        "kernelorchard/fit.py"
+      ]
+    },
+    {
+      "id": "gaussian",
+      "responsibility": "实现 normal_cdf、normal_pdf",
+      "paths": [
+        "kernelorchard/gaussian.py"
+      ]
+    },
+    {
+      "id": "influence",
+      "responsibility": "实现 precision_diagonal",
+      "paths": [
+        "kernelorchard/influence.py"
+      ]
+    },
+    {
+      "id": "jitter",
+      "responsibility": "实现 stabilized_factor",
+      "paths": [
+        "kernelorchard/jitter.py"
+      ]
+    },
+    {
+      "id": "joint",
+      "responsibility": "实现 joint_prediction",
+      "paths": [
+        "kernelorchard/joint.py"
+      ]
+    },
+    {
+      "id": "kernels",
+      "responsibility": "实现 Kernel",
+      "paths": [
+        "kernelorchard/kernels.py"
+      ]
+    },
+    {
+      "id": "likelihood",
+      "responsibility": "实现 log_likelihood",
+      "paths": [
+        "kernelorchard/likelihood.py"
+      ]
+    },
+    {
+      "id": "loo",
+      "responsibility": "实现 leave_one_out",
+      "paths": [
+        "kernelorchard/loo.py"
+      ]
+    },
+    {
+      "id": "observation",
+      "responsibility": "实现 Observation",
+      "paths": [
+        "kernelorchard/observation.py"
+      ]
+    },
+    {
+      "id": "point",
+      "responsibility": "实现 point、scaled_distance",
+      "paths": [
+        "kernelorchard/point.py"
+      ]
+    },
+    {
+      "id": "prediction",
+      "responsibility": "实现 Prediction、predict",
+      "paths": [
+        "kernelorchard/prediction.py"
+      ]
+    },
+    {
+      "id": "projection",
+      "responsibility": "实现 projection",
+      "paths": [
+        "kernelorchard/projection.py"
+      ]
+    },
+    {
+      "id": "proposals",
+      "responsibility": "实现 Proposal",
+      "paths": [
+        "kernelorchard/proposals.py"
+      ]
+    },
+    {
+      "id": "ranking",
+      "responsibility": "实现 Score、rank",
+      "paths": [
+        "kernelorchard/ranking.py"
+      ]
+    },
+    {
+      "id": "receipts",
+      "responsibility": "实现 checked_measurements",
+      "paths": [
+        "kernelorchard/receipts.py"
+      ]
+    },
+    {
+      "id": "scaling",
+      "responsibility": "实现 Scaling",
+      "paths": [
+        "kernelorchard/scaling.py"
+      ]
+    },
+    {
+      "id": "selection",
+      "responsibility": "实现 select_batch",
+      "paths": [
+        "kernelorchard/selection.py"
+      ]
+    },
+    {
+      "id": "sensitivity",
+      "responsibility": "实现 Contrast、contrast",
+      "paths": [
+        "kernelorchard/sensitivity.py"
+      ]
+    },
+    {
+      "id": "triangular",
+      "responsibility": "实现 lower_solve、transpose_solve",
+      "paths": [
+        "kernelorchard/triangular.py"
+      ]
+    },
+    {
+      "id": "variance",
+      "responsibility": "实现 variance_of",
+      "paths": [
+        "kernelorchard/variance.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "one_point",
+      "name": "单点后验",
+      "entry": "fit, predict, Dataset, Kernel, Observation",
+      "module_ids": [
+        "fit",
+        "prediction",
+        "variance",
+        "kernels"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "后验均值与带噪观测的解析参考一致"
+      ],
+      "success": "后验均值与带噪观测的解析参考一致",
+      "failure": "非法核与数据尺寸应拒绝",
+      "tension": "观测噪声和潜函数方差含义不同",
+      "verification": "python3 -B example.py one_point"
+    },
+    {
+      "id": "duplicate_noise",
+      "name": "重复点与异方差",
+      "entry": "Dataset, fit, Kernel, Observation, predict",
+      "module_ids": [
+        "dataset",
+        "observation",
+        "jitter",
+        "cholesky"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "同一位置的有噪重复观测可分解并预测"
+      ],
+      "success": "同一位置的有噪重复观测可分解并预测",
+      "failure": "非法噪声或分解失败应报告",
+      "tension": "高噪声重复测量对后验影响较弱",
+      "verification": "python3 -B example.py duplicate_noise"
+    },
+    {
+      "id": "multidimension",
+      "name": "各向异性空间核",
+      "entry": "fit, predict, Dataset, Kernel, Observation",
+      "module_ids": [
+        "kernels",
+        "point",
+        "covariance",
+        "prediction"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "各维尺度使不同方向产生不同影响"
+      ],
+      "success": "各维尺度使不同方向产生不同影响",
+      "failure": "查询维数不一致时拒绝",
+      "tension": "距离度量与逐轴尺度同时决定相关性",
+      "verification": "python3 -B example.py multidimension"
+    },
+    {
+      "id": "joint",
+      "name": "联合后验协方差",
+      "entry": "fit, joint_prediction, Dataset, Kernel, predict, Observation",
+      "module_ids": [
+        "joint",
+        "covariance",
+        "conditioning",
+        "variance"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "联合协方差对角等于单点方差"
+      ],
+      "success": "联合协方差对角等于单点方差",
+      "failure": "相关查询不可独立估计组合不确定性",
+      "tension": "组合风险由协方差非对角项决定",
+      "verification": "python3 -B example.py joint"
+    },
+    {
+      "id": "calibration",
+      "name": "核参数校准",
+      "entry": "Dataset, calibrate, log_likelihood, Observation, Kernel",
+      "module_ids": [
+        "calibration",
+        "likelihood",
+        "fit",
+        "jitter"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "按候选边际似然排序并交付最佳可用模型"
+      ],
+      "success": "按候选边际似然排序并交付最佳可用模型",
+      "failure": "不适定候选需要可定位",
+      "tension": "高似然与超额稳定扰动可能冲突",
+      "verification": "python3 -B example.py calibration"
+    },
+    {
+      "id": "leave_out",
+      "name": "留一诊断",
+      "entry": "Kernel, fit, leave_one_out, Observation, Dataset, predict",
+      "module_ids": [
+        "loo",
+        "triangular",
+        "influence",
+        "prediction"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "留一均值与直接去掉对应观测重训一致"
+      ],
+      "success": "留一均值与直接去掉对应观测重训一致",
+      "failure": "过小数据集不能执行留一评价",
+      "tension": "观测尺度和噪声影响标准化残差",
+      "verification": "python3 -B example.py leave_out"
+    },
+    {
+      "id": "interval",
+      "name": "预测区间与对比",
+      "entry": "Dataset, fit, confidence_interval, contrast, Kernel, Observation",
+      "module_ids": [
+        "confidence",
+        "influence",
+        "prediction",
+        "variance"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "预测区间随方差变化且能比较不同查询"
+      ],
+      "success": "预测区间随方差变化且能比较不同查询",
+      "failure": "固定均值不能替代不确定性对比",
+      "tension": "区间可能重叠而差值可判断",
+      "verification": "python3 -B example.py interval"
+    },
+    {
+      "id": "proposed_batch",
+      "name": "成本与候选间距",
+      "entry": "fit, select_batch, Dataset, Kernel, Candidate, Acquisition, Observation",
+      "module_ids": [
+        "selection",
+        "eligibility",
+        "distance_rule",
+        "proposals"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "批量提案不超预算且排除过近点"
+      ],
+      "success": "批量提案不超预算且排除过近点",
+      "failure": "只看单点评分可能重复覆盖同一空间",
+      "tension": "有成本与最小间距时局部最优可损害整批收益",
+      "verification": "python3 -B example.py proposed_batch"
+    },
+    {
+      "id": "acquisition_modes",
+      "name": "采集函数对照",
+      "entry": "fit, Dataset, Kernel, Candidate, select_batch, Observation, Acquisition",
+      "module_ids": [
+        "acquisition",
+        "gaussian",
+        "ranking",
+        "selection"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "不同采集规则能让探索和改进选择不同点"
+      ],
+      "success": "不同采集规则能让探索和改进选择不同点",
+      "failure": "非法配置与不可行候选需区分",
+      "tension": "期望改进评分随当前基准和方差变化",
+      "verification": "python3 -B example.py acquisition_modes"
+    },
+    {
+      "id": "campaign_receipt",
+      "name": "提案状态与测量回填",
+      "entry": "fit, Campaign, Dataset, Kernel, Candidate",
+      "module_ids": [
+        "campaign",
+        "receipts",
+        "proposals",
+        "conditioning"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "回填改变后验且取消提案不能再回填"
+      ],
+      "success": "回填改变后验且取消提案不能再回填",
+      "failure": "无效回填不得影响当前拟合",
+      "tension": "提案身份和提交时模型版本共同约束更新",
+      "verification": "python3 -B example.py campaign_receipt"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "观测噪声和潜函数方差含义不同",
+      "高噪声重复测量对后验影响较弱",
+      "距离度量与逐轴尺度同时决定相关性",
+      "组合风险由协方差非对角项决定",
+      "高似然与超额稳定扰动可能冲突",
+      "观测尺度和噪声影响标准化残差",
+      "区间可能重叠而差值可判断",
+      "有成本与最小间距时局部最优可损害整批收益",
+      "期望改进评分随当前基准和方差变化",
+      "提案身份和提交时模型版本共同约束更新"
+    ]
+  }
+}
