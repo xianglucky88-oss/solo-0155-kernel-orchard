@@ -29,6 +29,7 @@ python3 -B example.py one_point
 | `proposed_batch` | 成本与候选间距 | 批量提案不超预算且排除过近点 |
 | `acquisition_modes` | 采集函数对照 | 不同采集规则能让探索和改进选择不同点 |
 | `campaign_receipt` | 提案状态与测量回填 | 回填改变后验且取消提案不能再回填 |
+| `background_trend` | 背景趋势与限制似然 | 核排名对趋势改写与空间内平移不变，留一报告含未定项 |
 
 使用小型密集协方差矩阵和直接 Cholesky 分解。精度以双精度浮点语义为准。候选批次使用贪心选择，适合小型实验。
 

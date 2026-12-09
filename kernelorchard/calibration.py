@@ -11,11 +11,11 @@ class Calibration:
     winner: int
 
 
-def calibrate(data, kernels, *, normalize=False, max_jitter=1e-5):
+def calibrate(data, kernels, *, normalize=False, max_jitter=1e-5, trend=None):
     models, scores = [], []
     for kernel in kernels:
         try:
-            model = fit(data, kernel, normalize=normalize, max_jitter=max_jitter)
+            model = fit(data, kernel, normalize=normalize, max_jitter=max_jitter, trend=trend)
         except NotPositiveDefinite:
             models.append(None)
             scores.append(None)

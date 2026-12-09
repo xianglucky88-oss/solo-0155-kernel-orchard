@@ -178,6 +178,13 @@
       ]
     },
     {
+      "id": "qr",
+      "responsibility": "实现 qr",
+      "paths": [
+        "kernelorchard/qr.py"
+      ]
+    },
+    {
       "id": "ranking",
       "responsibility": "实现 Score、rank",
       "paths": [
@@ -217,6 +224,13 @@
       "responsibility": "实现 lower_solve、transpose_solve",
       "paths": [
         "kernelorchard/triangular.py"
+      ]
+    },
+    {
+      "id": "trend",
+      "responsibility": "实现 Trend",
+      "paths": [
+        "kernelorchard/trend.py"
       ]
     },
     {
@@ -417,6 +431,27 @@
       "failure": "无效回填不得影响当前拟合",
       "tension": "提案身份和提交时模型版本共同约束更新",
       "verification": "python3 -B example.py campaign_receipt"
+    },
+    {
+      "id": "background_trend",
+      "name": "背景趋势与限制似然",
+      "entry": "Dataset, calibrate, fit, leave_one_out, predict, joint_prediction, log_likelihood, Trend, Kernel, Observation",
+      "module_ids": [
+        "trend",
+        "qr",
+        "fit",
+        "likelihood",
+        "calibration",
+        "loo"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "候选核按指定趋势空间下的限制似然排名并交付获选核"
+      ],
+      "success": "获选核给出单点、联合与留一结果且对趋势改写与空间内平移不变",
+      "failure": "其余读数定不下背景时留一记为未定",
+      "tension": "未知背景抬高预测不确定性而空间内平移只移动均值",
+      "verification": "python3 -B example.py background_trend"
     }
   ],
   "complexity": {
@@ -430,7 +465,8 @@
       "区间可能重叠而差值可判断",
       "有成本与最小间距时局部最优可损害整批收益",
       "期望改进评分随当前基准和方差变化",
-      "提案身份和提交时模型版本共同约束更新"
+      "提案身份和提交时模型版本共同约束更新",
+      "未知背景抬高预测不确定性而空间内平移只移动均值"
     ]
   }
 }

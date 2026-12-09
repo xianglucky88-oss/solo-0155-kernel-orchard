@@ -42,7 +42,8 @@ class Campaign:
         records = [Observation(s.candidate.location, values[s.candidate.key], s.candidate.noise)
                    for s in proposal.scores]
         old = self._model
-        new = fit(old.data.extend(*records), old.kernel, normalize=old.normalize, max_jitter=old.max_jitter)
+        new = fit(old.data.extend(*records), old.kernel, normalize=old.normalize,
+                  max_jitter=old.max_jitter, trend=old.trend)
         self._model = new
         self._revision += 1
         self._pending = None

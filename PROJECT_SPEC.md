@@ -6,7 +6,7 @@
 
 使用小型密集协方差矩阵和直接 Cholesky 分解。精度以双精度浮点语义为准。候选批次使用贪心选择，适合小型实验。
 
-公开入口为 `Acquisition`、`calibrate`、`Campaign`、`Candidate`、`confidence_interval`、`Dataset`、`fit`、`joint_prediction`、`Kernel`、`log_likelihood`、`leave_one_out`、`Observation`、`predict`、`select_batch`、`contrast`。
+公开入口为 `Acquisition`、`calibrate`、`Campaign`、`Candidate`、`confidence_interval`、`Dataset`、`fit`、`joint_prediction`、`Kernel`、`log_likelihood`、`leave_one_out`、`Observation`、`predict`、`select_batch`、`contrast`、`Trend`。
 
 ## 生产工作流
 
@@ -60,6 +60,11 @@
 可通过 `python3 -B example.py campaign_receipt` 执行。回填改变后验且取消提案不能再回填。
 边界与不变量。无效回填不得影响当前拟合。提案身份和提交时模型版本共同约束更新。
 
+### 背景趋势与限制似然
+
+可通过 `python3 -B example.py background_trend` 执行。候选核按指定趋势空间下的限制似然排名，获选核用于单点、联合与留一预测。
+边界与不变量。改写同一趋势空间结果保持一致。空间内叠加趋势只改预测均值，核排名与预测协方差不变。其余读数定不下背景时留一记为未定。
+
 ## 源码职责
 
 - `kernelorchard/__init__.py`。公开 API 导出。
@@ -87,12 +92,14 @@
 - `kernelorchard/prediction.py`。实现 Prediction、predict。
 - `kernelorchard/projection.py`。实现 projection。
 - `kernelorchard/proposals.py`。实现 Proposal。
+- `kernelorchard/qr.py`。实现 qr。
 - `kernelorchard/ranking.py`。实现 Score、rank。
 - `kernelorchard/receipts.py`。实现 checked_measurements。
 - `kernelorchard/scaling.py`。实现 Scaling。
 - `kernelorchard/selection.py`。实现 select_batch。
 - `kernelorchard/sensitivity.py`。实现 Contrast、contrast。
 - `kernelorchard/triangular.py`。实现 lower_solve、transpose_solve。
+- `kernelorchard/trend.py`。实现 Trend。
 - `kernelorchard/variance.py`。实现 variance_of。
 
 ## 验证边界

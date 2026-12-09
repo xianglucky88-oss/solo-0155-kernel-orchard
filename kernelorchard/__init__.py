@@ -14,3 +14,4 @@ from .observation import Observation
 from .prediction import predict
 from .selection import select_batch
 from .sensitivity import contrast
+from .trend import Trend
