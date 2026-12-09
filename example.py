@@ -4,8 +4,10 @@ import json
 import sys
 
 from kernelorchard import (Acquisition, Campaign, Candidate, Dataset, Kernel, Observation,
-                           calibrate, confidence_interval, contrast, fit, joint_prediction,
-                           leave_one_out, log_likelihood, predict, select_batch)
+                           Placement, Station, StationReading,
+                           align_stations, calibrate, confidence_interval, contrast,
+                           fit, joint_prediction, leave_one_out, log_likelihood, predict,
+                           select_batch)
 
 
 def one_point():
@@ -114,8 +116,29 @@ def campaign_receipt():
     return campaign.revision
 
 
+def station_alignment():
+    kernel = Kernel((1,), variance=1.0, family='rbf')
+    stations = [
+        Station('anchor', [StationReading(1.0, 0.01)], [Placement('fixed', (0,), 1.0)]),
+        Station('legacy', [StationReading(0.90, 0.05), StationReading(0.92, 0.05)],
+                [Placement('near', (0.1,), 0.6), Placement('far', (5.0,), 0.4)]),
+    ]
+    queries = [(0,), (0.1,), (1,), (5,)]
+    result = align_stations(stations, kernel, queries)
+    near = result.probability('legacy', 'near')
+    assert near > result.probability('legacy', 'far')
+    means, covariance = result.joint_prediction(queries)
+    assert len(means) == len(queries) and len(covariance) == len(queries)
+    assert all(isclose(covariance[i][j], covariance[j][i]) for i in range(4) for j in range(4))
+    return {'near_probability': near,
+            'far_probability': result.probability('legacy', 'far'),
+            'query_means': list(means),
+            'query_covariance': [list(row) for row in covariance]}
+
+
 WORKFLOWS = {work.__name__: work for work in (one_point, duplicate_noise, multidimension, joint,
-    calibration, leave_out, interval, proposed_batch, acquisition_modes, campaign_receipt)}
+    calibration, leave_out, interval, proposed_batch, acquisition_modes, campaign_receipt,
+    station_alignment)}
 
 if __name__ == '__main__':
     selected = sys.argv[1:] or WORKFLOWS

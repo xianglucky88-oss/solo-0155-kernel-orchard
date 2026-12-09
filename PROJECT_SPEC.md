@@ -6,7 +6,7 @@
 
 使用小型密集协方差矩阵和直接 Cholesky 分解。精度以双精度浮点语义为准。候选批次使用贪心选择，适合小型实验。
 
-公开入口为 `Acquisition`、`calibrate`、`Campaign`、`Candidate`、`confidence_interval`、`Dataset`、`fit`、`joint_prediction`、`Kernel`、`log_likelihood`、`leave_one_out`、`Observation`、`predict`、`select_batch`、`contrast`。
+公开入口为 `Acquisition`、`calibrate`、`Campaign`、`Candidate`、`confidence_interval`、`Dataset`、`fit`、`joint_prediction`、`Kernel`、`log_likelihood`、`leave_one_out`、`Observation`、`predict`、`select_batch`、`contrast`，以及多站摆位对齐入口 `Station`、`StationReading`、`Placement`、`align_stations`、`align_packets`、`aligned_joint_prediction`、`FiniteGP`、`LinearFeatures`、`finite_gp_from_kernel`、`build_station_packets`、`exchange_report`。
 
 ## 生产工作流
 
@@ -60,6 +60,14 @@
 可通过 `python3 -B example.py campaign_receipt` 执行。回填改变后验且取消提案不能再回填。
 边界与不变量。无效回填不得影响当前拟合。提案身份和提交时模型版本共同约束更新。
 
+### 多站候选摆位与统一地图
+
+可通过 `python3 -B example.py station_alignment` 或 `python3 -B alignment_example.py` 执行，回归测试为 `python3 -B -m unittest discover -s tests -v`。
+
+每个站保存自己的原始读数和若干候选摆位；同站读数共享一个离散摆位。给定 `Kernel` 或有限维 `FiniteGP` 后，`align_stations` 枚举联合摆位配置，按先验乘积与全部读数的高斯边际似然更新各站候选概率。多个地图查询的联合预测按联合配置后验权重混合：协方差等于条件 GP 协方差的加权平均加上条件均值的离散混合协方差。
+
+边界与不变量。候选先验必须非负且每站至少一个正先验；所有站和查询必须处于同一地图维数；候选键在站内唯一；零噪声摘要包路径应显式改用 Kernel 路径或直接有限维拟合。站内交换包只含特征与可加充分统计量，不含原始读数；特征交换规模为 `O(feature_dimension * candidate_count)`。
+
 ## 源码职责
 
 - `kernelorchard/__init__.py`。公开 API 导出。
@@ -83,6 +91,11 @@
 - `kernelorchard/likelihood.py`。实现 log_likelihood。
 - `kernelorchard/loo.py`。实现 leave_one_out。
 - `kernelorchard/observation.py`。实现 Observation。
+- `kernelorchard/station.py`。实现 Station、StationReading、Placement 与输入归一化。
+- `kernelorchard/features.py`。实现 FiniteGP、LinearFeatures、KernelAnchorFeatures 与核锚点有限秩 GP 构造。
+- `kernelorchard/packets.py`。实现 StationPacket、PlacementPacket、ExchangeReport 与站内充分统计量交换包。
+- `kernelorchard/alignment.py`。实现 AlignmentResult、align_stations、align_packets、aligned_joint_prediction 与摆位混合协方差。
+- `kernelorchard/station_alignment.py`。多站摆位对齐的领域命名公开门面与兼容别名。
 - `kernelorchard/point.py`。实现 point、scaled_distance。
 - `kernelorchard/prediction.py`。实现 Prediction、predict。
 - `kernelorchard/projection.py`。实现 projection。
@@ -97,4 +110,4 @@
 
 ## 验证边界
 
-编译检查和十条生产工作流基于公开 API。工作流内的有限输入和断言用于本地复现。
+编译检查和十条生产工作流基于公开 API。工作流内的有限输入和断言用于本地复现。新增多站摆位对齐由 `tests/test_station_alignment.py` 覆盖，并用 `alignment_example.py` 提供端到端可运行示例。
