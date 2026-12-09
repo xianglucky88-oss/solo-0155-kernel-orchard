@@ -1,11 +1,15 @@
 """Reference workflows for spatial experiment design."""
-from math import isclose
+from math import cos, isclose, sin
 import json
 import sys
 
-from kernelorchard import (Acquisition, Campaign, Candidate, Dataset, Kernel, Observation,
-                           calibrate, confidence_interval, contrast, fit, joint_prediction,
-                           leave_one_out, log_likelihood, predict, select_batch)
+from kernelorchard import (COARSE, FINE, Acquisition, Campaign, Candidate, Dataset,
+                           FiniteKernel, Kernel, MultiFidelityDataset, MultiFidelityKernel,
+                           MultiFidelityObservation, Observation, Station,
+                           calibrate, calibrate_multifidelity, confidence_interval,
+                           contrast, federated_calibrate, fine_joint, fine_predict, fit,
+                           joint_prediction, leave_one_out, local_statistics,
+                           log_likelihood, predict, select_batch)
 
 
 def one_point():
@@ -114,8 +118,86 @@ def campaign_receipt():
     return campaign.revision
 
 
+def _two_fidelity_kernel(rho=1.4):
+    anchors = ((-2.5,), (-1.0,), (0.5,), (2.0,))
+    coarse = FiniteKernel(Kernel((1.2,), family='matern32'), anchors, variance=1.0)
+    fine = FiniteKernel(Kernel((0.8,), family='rbf'), anchors, variance=0.4)
+    return MultiFidelityKernel(coarse, fine, rho=rho)
+
+
+def _two_fidelity_records():
+    records = []
+    for i in range(24):
+        x = -3.0 + 6.0 * i / 23
+        records.append(MultiFidelityObservation((x,), sin(x) + 0.15 * cos(2 * x),
+                                                0.05 + 0.002 * (i % 3), COARSE))
+    for i in range(6):
+        x = -2.4 + 4.8 * i / 5
+        records.append(MultiFidelityObservation((x,), 1.4 * sin(x) + 0.21 * cos(2 * x),
+                                                0.01 + 0.003 * (i % 2), FINE))
+    return records
+
+
+def multifidelity_joint():
+    """Coarse and fine readings are pooled through one joint marginal model."""
+    kernel = _two_fidelity_kernel()
+    dataset = MultiFidelityDataset(1, _two_fidelity_records())
+    result = calibrate_multifidelity(dataset, [kernel])
+    fit = result.fit
+    mean, variance = fine_predict(fit, (0.3,))
+    means, matrix = fine_joint(fit, [(-1.0,), (0.3,), (1.6,)])
+    assert isclose(matrix[1][1], fine_predict(fit, (0.3,))[1], abs_tol=1e-12)
+    assert isclose(means[1], mean, abs_tol=1e-12) and variance > 0
+    # The fine response borrows the shared coarse trend: variance below prior.
+    assert variance < kernel.fine.variance + kernel.rho ** 2 * kernel.coarse.variance
+    return {'fine_mean': mean, 'fine_variance': variance,
+            'joint_diagonal': [matrix[i][i] for i in range(3)],
+            'cross_covariance': matrix[0][1]}
+
+
+def federated_stations():
+    """Station summaries re-partition to the same centralized calibration."""
+    kernel = _two_fidelity_kernel()
+    records = _two_fidelity_records()
+    split = len(records) // 2
+    stations_three = [
+        Station('north', MultiFidelityDataset(1, records[:split])),
+        Station('south', MultiFidelityDataset(1, records[split:])),
+    ]
+    stations_two = [
+        Station('even', MultiFidelityDataset(1, records[0::2])),
+        Station('odd', MultiFidelityDataset(1, records[1::2])),
+    ]
+    first = federated_calibrate(stations_three, [kernel])
+    second = federated_calibrate(stations_two, [kernel])
+    assert isclose(first.fit.log_likelihood, second.fit.log_likelihood, abs_tol=1e-10)
+    mean_first, _ = fine_predict(first.fit, (0.3,))
+    mean_second, _ = fine_predict(second.fit, (0.3,))
+    assert isclose(mean_first, mean_second, abs_tol=1e-10)
+    # Exchange size stays fixed while the reading count grows.
+    small = local_statistics(MultiFidelityDataset(1, records[:6]), kernel)
+    large = local_statistics(MultiFidelityDataset(1, records), kernel)
+    assert small.rank == large.rank == kernel.rank
+    return {'log_likelihood': first.fit.log_likelihood,
+            'feature_rank': kernel.rank,
+            'readings': len(records),
+            'exchanged_gram_shape': [large.rank, large.rank]}
+
+
+def multifidelity_ranking():
+    """Candidates with different coupling strengths rank on joint likelihood."""
+    records = _two_fidelity_records()
+    dataset = MultiFidelityDataset(1, records)
+    candidates = [_two_fidelity_kernel(rho=rho) for rho in (0.6, 1.4, 2.5)]
+    result = calibrate_multifidelity(dataset, candidates)
+    scores = [score for score in result.scores if score is not None]
+    assert result.scores[result.winner] == max(scores)
+    return {'winner': result.winner, 'scores': list(result.scores)}
+
+
 WORKFLOWS = {work.__name__: work for work in (one_point, duplicate_noise, multidimension, joint,
-    calibration, leave_out, interval, proposed_batch, acquisition_modes, campaign_receipt)}
+    calibration, leave_out, interval, proposed_batch, acquisition_modes, campaign_receipt,
+    multifidelity_joint, federated_stations, multifidelity_ranking)}
 
 if __name__ == '__main__':
     selected = sys.argv[1:] or WORKFLOWS

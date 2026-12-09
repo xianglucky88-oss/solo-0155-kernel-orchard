@@ -8,6 +8,8 @@
 
 公开入口为 `Acquisition`、`calibrate`、`Campaign`、`Candidate`、`confidence_interval`、`Dataset`、`fit`、`joint_prediction`、`Kernel`、`log_likelihood`、`leave_one_out`、`Observation`、`predict`、`select_batch`、`contrast`。
 
+双精度联邦建模的公开入口为 `FiniteKernel`、`MultiFidelityKernel`、`MultiFidelityObservation`、`MultiFidelityDataset`、`Station`、`StationSummary`、`Aggregate`、`local_statistics`、`aggregate`、`pooled_summary`、`federated_calibrate`、`calibrate_multifidelity`、`FederatedCalibration`、`fit_multifidelity`、`MultiFidelityFit`、`fine_predict`、`coarse_predict`、`fine_joint`、`COARSE`、`FINE`。
+
 ## 生产工作流
 
 ### 单点后验
@@ -60,6 +62,21 @@
 可通过 `python3 -B example.py campaign_receipt` 执行。回填改变后验且取消提案不能再回填。
 边界与不变量。无效回填不得影响当前拟合。提案身份和提交时模型版本共同约束更新。
 
+### 粗测/精测联合建模
+
+可通过 `python3 -B example.py multifidelity_joint` 执行。精测潜响应 `f = rho*g + delta`，联合协方差对角等于单点方差。
+边界与不变量。测量噪声方差必须为正。精测同时借用共享粗测趋势与独立空间偏差。
+
+### 分站联邦校准
+
+可通过 `python3 -B example.py federated_stations` 执行。读数与噪声方差留在各站，重分站仍得到同一集中校准。
+边界与不变量。空站与秩不匹配的汇总应拒绝。特征规模固定时跨站交换量不随读数条数增长。
+
+### 双精度候选核排名
+
+可通过 `python3 -B example.py multifidelity_ranking` 执行。候选以全部读数的联合边际似然排名。
+边界与不变量。不适定候选记为不可用并可定位；全部失败时拒绝。获选模型交付精测均值与跨位置协方差。
+
 ## 源码职责
 
 - `kernelorchard/__init__.py`。公开 API 导出。
@@ -73,6 +90,16 @@
 - `kernelorchard/covariance.py`。实现 training_covariance、cross_covariance。
 - `kernelorchard/dataset.py`。实现 Dataset。
 - `kernelorchard/distance_rule.py`。实现 validate_distance、separated。
+- `kernelorchard/finite_basis.py`。实现 FiniteKernel（固定锚点 Nyström 有限维特征映射）。
+- `kernelorchard/mf_calibration.py`。实现 FederatedCalibration、federated_calibrate、calibrate_multifidelity。
+- `kernelorchard/mf_dataset.py`。实现 MultiFidelityDataset。
+- `kernelorchard/mf_kernels.py`。实现 MultiFidelityKernel（f = rho*g + delta 的有限维双精度核）。
+- `kernelorchard/mf_likelihood.py`。实现 WeightPosterior、marginal_likelihood、weight_posterior（Woodbury）。
+- `kernelorchard/mf_local.py`。实现 StationSummary、local_statistics（固定秩本地充分统计量）。
+- `kernelorchard/mf_matrices.py`。实现 design_matrix、noise_diagonal、values、counts。
+- `kernelorchard/mf_observation.py`。实现 COARSE、FINE、MultiFidelityObservation。
+- `kernelorchard/mf_predict.py`。实现 MultiFidelityFit、fit_multifidelity、fine_predict、coarse_predict、fine_joint。
+- `kernelorchard/mf_station.py`。实现 Station、Aggregate、aggregate、pooled_summary。
 - `kernelorchard/eligibility.py`。实现 checked_pool、eligible。
 - `kernelorchard/fit.py`。实现 Posterior、fit。
 - `kernelorchard/gaussian.py`。实现 normal_cdf、normal_pdf。

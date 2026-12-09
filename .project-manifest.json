@@ -80,6 +80,76 @@
       ]
     },
     {
+      "id": "finite_basis",
+      "responsibility": "实现 FiniteKernel（固定锚点 Nyström 有限维特征映射）",
+      "paths": [
+        "kernelorchard/finite_basis.py"
+      ]
+    },
+    {
+      "id": "mf_calibration",
+      "responsibility": "实现 FederatedCalibration、federated_calibrate、calibrate_multifidelity",
+      "paths": [
+        "kernelorchard/mf_calibration.py"
+      ]
+    },
+    {
+      "id": "mf_dataset",
+      "responsibility": "实现 MultiFidelityDataset",
+      "paths": [
+        "kernelorchard/mf_dataset.py"
+      ]
+    },
+    {
+      "id": "mf_kernels",
+      "responsibility": "实现 MultiFidelityKernel（f=rho*g+delta 的有限维双精度核）",
+      "paths": [
+        "kernelorchard/mf_kernels.py"
+      ]
+    },
+    {
+      "id": "mf_likelihood",
+      "responsibility": "实现 WeightPosterior、marginal_likelihood、weight_posterior（Woodbury）",
+      "paths": [
+        "kernelorchard/mf_likelihood.py"
+      ]
+    },
+    {
+      "id": "mf_local",
+      "responsibility": "实现 StationSummary、local_statistics（固定秩本地充分统计量）",
+      "paths": [
+        "kernelorchard/mf_local.py"
+      ]
+    },
+    {
+      "id": "mf_matrices",
+      "responsibility": "实现 design_matrix、noise_diagonal、values、counts",
+      "paths": [
+        "kernelorchard/mf_matrices.py"
+      ]
+    },
+    {
+      "id": "mf_observation",
+      "responsibility": "实现 COARSE、FINE、MultiFidelityObservation",
+      "paths": [
+        "kernelorchard/mf_observation.py"
+      ]
+    },
+    {
+      "id": "mf_predict",
+      "responsibility": "实现 MultiFidelityFit、fit_multifidelity、fine_predict、coarse_predict、fine_joint",
+      "paths": [
+        "kernelorchard/mf_predict.py"
+      ]
+    },
+    {
+      "id": "mf_station",
+      "responsibility": "实现 Station、Aggregate、aggregate、pooled_summary",
+      "paths": [
+        "kernelorchard/mf_station.py"
+      ]
+    },
+    {
       "id": "eligibility",
       "responsibility": "实现 checked_pool、eligible",
       "paths": [
@@ -417,6 +487,65 @@
       "failure": "无效回填不得影响当前拟合",
       "tension": "提案身份和提交时模型版本共同约束更新",
       "verification": "python3 -B example.py campaign_receipt"
+    },
+    {
+      "id": "multifidelity_joint",
+      "name": "粗测/精测联合建模",
+      "entry": "MultiFidelityKernel, fit_multifidelity, fine_predict, fine_joint, MultiFidelityObservation",
+      "module_ids": [
+        "mf_kernels",
+        "mf_matrices",
+        "mf_local",
+        "mf_predict"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "精测潜响应含粗测比例项与独立空间偏差",
+        "联合协方差对角等于单点方差"
+      ],
+      "success": "精测均值与跨位置协方差由联合边际模型给出",
+      "failure": "测量噪声方差非正时拒绝",
+      "tension": "精测同时借用共享粗测趋势与独立空间偏差",
+      "verification": "python3 -B example.py multifidelity_joint"
+    },
+    {
+      "id": "federated_stations",
+      "name": "分站联邦校准",
+      "entry": "Station, local_statistics, aggregate, federated_calibrate, fine_predict",
+      "module_ids": [
+        "mf_station",
+        "mf_local",
+        "mf_likelihood",
+        "mf_calibration"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "各站只交换固定秩充分统计量",
+        "重分站聚合同一批读数得到相同集中结果"
+      ],
+      "success": "重分站得到同一集中校准且交换量不随读数条数增长",
+      "failure": "空站或秩不匹配的汇总应拒绝",
+      "tension": "读数与噪声方差留在站内，中心只见可加统计量",
+      "verification": "python3 -B example.py federated_stations"
+    },
+    {
+      "id": "multifidelity_ranking",
+      "name": "双精度候选核排名",
+      "entry": "calibrate_multifidelity, MultiFidelityKernel, fine_predict, fine_joint",
+      "module_ids": [
+        "mf_calibration",
+        "mf_likelihood",
+        "mf_predict"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "按全部读数的联合边际似然排名候选核",
+        "获选模型交付精测均值与跨位置协方差"
+      ],
+      "success": "候选以全部读数的联合边际似然排名",
+      "failure": "全部候选不适定时拒绝",
+      "tension": "高似然与有限维特征表达能力之间的权衡",
+      "verification": "python3 -B example.py multifidelity_ranking"
     }
   ],
   "complexity": {
@@ -430,7 +559,10 @@
       "区间可能重叠而差值可判断",
       "有成本与最小间距时局部最优可损害整批收益",
       "期望改进评分随当前基准和方差变化",
-      "提案身份和提交时模型版本共同约束更新"
+      "提案身份和提交时模型版本共同约束更新",
+      "精测同时借用共享粗测趋势与独立空间偏差",
+      "读数与噪声方差留在站内，中心只见可加统计量",
+      "高似然与有限维特征表达能力之间的权衡"
     ]
   }
 }

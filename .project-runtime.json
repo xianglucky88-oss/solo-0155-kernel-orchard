@@ -47,6 +47,18 @@
     {
       "workflow_id": "campaign_receipt",
       "command": "python3 -B example.py campaign_receipt"
+    },
+    {
+      "workflow_id": "multifidelity_joint",
+      "command": "python3 -B example.py multifidelity_joint"
+    },
+    {
+      "workflow_id": "federated_stations",
+      "command": "python3 -B example.py federated_stations"
+    },
+    {
+      "workflow_id": "multifidelity_ranking",
+      "command": "python3 -B example.py multifidelity_ranking"
     }
   ]
 }
