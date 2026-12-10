@@ -4,8 +4,10 @@ import json
 import sys
 
 from kernelorchard import (Acquisition, Campaign, Candidate, Dataset, Kernel, Observation,
-                           calibrate, confidence_interval, contrast, fit, joint_prediction,
-                           leave_one_out, log_likelihood, predict, select_batch)
+                           Preference, PreferenceStore, calibrate, confidence_interval,
+                           contrast, fit, fit_federated, fit_preferences,
+                           joint_prediction, leave_one_out, log_likelihood, predict,
+                           query_pairs, select_batch, win_probability)
 
 
 def one_point():
@@ -114,8 +116,45 @@ def campaign_receipt():
     return campaign.revision
 
 
+def preference_stations():
+    # Historical win/loss records live on separate stations; there are no
+    # numerical readings. Higher-x locations tend to win. The same comparison
+    # set is partitioned two different ways.
+    ordered = [(-2.0, -1.0), (-1.0, 0.0), (0.0, 1.0), (1.0, 2.0),
+               (-2.0, 0.0), (0.0, 2.0), (2.0, -2.0), (-1.0, 1.0)]
+    records = [Preference((right,), (left,)) for left, right in ordered]
+    kernel = Kernel((1.0,), family='rbf')
+    central = fit_preferences(records, kernel)
+    split_a = [PreferenceStore(1, tuple(records[:4]), 'a'),
+               PreferenceStore(1, tuple(records[4:]), 'b')]
+    split_b = [PreferenceStore(1, tuple(records[i::3]), f's{i}') for i in range(3)]
+    federated_a = fit_federated(split_a, kernel)
+    federated_b = fit_federated(split_b, kernel)
+
+    # Batch-query the next round of unseen point pairs from the single model.
+    next_pairs = [((2.0,), (-2.0,)), ((0.5,), (-0.5,)), ((3.0,), (0.0,))]
+    answers = query_pairs(central, next_pairs)
+    for model in (federated_a, federated_b):
+        for reference, federated in zip(answers, query_pairs(model, next_pairs)):
+            assert isclose(reference.win_probability, federated.win_probability, abs_tol=1e-12)
+            assert isclose(reference.margin_variance, federated.margin_variance, abs_tol=1e-12)
+    # Reversing a pair exchanges the two complementary Bradley-Terry probabilities.
+    forward = win_probability(central, (1.0,), (0.0,))
+    backward = win_probability(central, (0.0,), (1.0,))
+    assert isclose(forward.win_probability + backward.win_probability, 1.0, abs_tol=1e-12)
+    assert all(0.0 < answer.win_probability < 1.0 for answer in answers)
+    return {
+        'win_probabilities': [answer.win_probability for answer in answers],
+        'central_evidence': central.log_evidence,
+        'station_evidence_equal': isclose(central.log_evidence,
+                                          federated_a.log_evidence, abs_tol=1e-12)
+        and isclose(central.log_evidence, federated_b.log_evidence, abs_tol=1e-12),
+    }
+
+
 WORKFLOWS = {work.__name__: work for work in (one_point, duplicate_noise, multidimension, joint,
-    calibration, leave_out, interval, proposed_batch, acquisition_modes, campaign_receipt)}
+    calibration, leave_out, interval, proposed_batch, acquisition_modes, campaign_receipt,
+    preference_stations)}
 
 if __name__ == '__main__':
     selected = sys.argv[1:] or WORKFLOWS

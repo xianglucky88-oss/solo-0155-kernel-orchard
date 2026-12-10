@@ -11,6 +11,11 @@ from .kernels import Kernel
 from .likelihood import log_likelihood
 from .loo import leave_one_out
 from .observation import Observation
+from .federation import PreferenceStore
 from .prediction import predict
+from .preference_fit import PreferencePosterior, fit_federated, fit_preferences
+from .preference_query import (WinProbability, joint_preference,
+                               query_pairs, win_probability)
+from .preferences import Preference
 from .selection import select_batch
 from .sensitivity import contrast
