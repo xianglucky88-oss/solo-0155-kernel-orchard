@@ -32,4 +32,13 @@ python3 -B example.py one_point
 
 使用小型密集协方差矩阵和直接 Cholesky 分解。精度以双精度浮点语义为准。候选批次使用贪心选择，适合小型实验。
 
+## 联邦时序校准（fedorchard）
+
+`fedorchard/` 面向分段保存在不同采集端的一维时间轴监测数据，基于 Matérn 3/2 的精确二维状态空间表示实现联邦校准：端与协调端之间只交换二维向量与 2×2 矩阵边界消息，交换量不随单段笔数增长；全期边际似然排名、后验查询与逐笔留一报告均与集中式密集 GP 数值一致，重新划分时段不改变结果。设计细节见 [FEDORCHARD_DESIGN.md](FEDORCHARD_DESIGN.md)。
+
+```sh
+python3 -B tests/test_fedorchard.py
+python3 -B example_fedorchard.py
+```
+
 模块职责与接口见 [PROJECT_SPEC.md](PROJECT_SPEC.md)。
