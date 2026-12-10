@@ -6,7 +6,7 @@
 
 使用小型密集协方差矩阵和直接 Cholesky 分解。精度以双精度浮点语义为准。候选批次使用贪心选择，适合小型实验。
 
-公开入口为 `Acquisition`、`calibrate`、`Campaign`、`Candidate`、`confidence_interval`、`Dataset`、`fit`、`joint_prediction`、`Kernel`、`log_likelihood`、`leave_one_out`、`Observation`、`predict`、`select_batch`、`contrast`。
+公开入口为 `Acquisition`、`calibrate`、`Campaign`、`Candidate`、`confidence_interval`、`Dataset`、`fit`、`joint_prediction`、`Kernel`、`log_likelihood`、`leave_one_out`、`Observation`、`predict`、`select_batch`、`contrast`。测线扩展另公开 `Receipt`（别名 `LineReceipt`）、`WeightedCombination`、`SurveyBatch`（别名 `JointDataset`）、`fit_survey`、`calibrate_survey`、`joint_posterior`、`predict_weighted`；`Dataset` 的记录也可混合接受 `Observation` 与 `Receipt`。
 
 ## 生产工作流
 
@@ -60,6 +60,12 @@
 可通过 `python3 -B example.py campaign_receipt` 执行。回填改变后验且取消提案不能再回填。
 边界与不变量。无效回填不得影响当前拟合。提案身份和提交时模型版本共同约束更新。
 
+### 测线回执与加权组合
+
+可通过 `python3 -B example.py line_receipt` 执行。测线回执表示同一潜在场在多个位置上的带符号加权和；每个回执是全批似然中的一笔标量观测，具有自己的实测值和噪声方差。候选核必须用普通点测与全部回执构成的联合边际似然比较，不能把回执的权重项展开成多笔独立观测。
+
+边界与不变量。位置维数、权重和测量噪声必须有限且合法；空权重项或维数不一致应拒绝。回执协方差由权重双线性变换核得到，噪声只加到该回执对应的对角项。选出的模型必须能对混合的新单点和 `WeightedCombination` 查询一次返回后验均值向量与完整协方差矩阵；联合协方差对角等于单点/组合分别预测的方差，矩阵对称且半正定。按站档案分组或改变分组顺序只影响输入组织，不允许分站拟合后拼接；选核、Cholesky、似然和预测均以整批集中矩阵为准。
+
 ## 源码职责
 
 - `kernelorchard/__init__.py`。公开 API 导出。
@@ -88,7 +94,12 @@
 - `kernelorchard/projection.py`。实现 projection。
 - `kernelorchard/proposals.py`。实现 Proposal。
 - `kernelorchard/ranking.py`。实现 Score、rank。
-- `kernelorchard/receipts.py`。实现 checked_measurements。
+- `kernelorchard/receipts.py`。实现 `checked_measurements` 与测线回执 `Receipt`。
+- `kernelorchard/weighted.py`。实现 `WeightedCombination`、`WeightedTerm` 与权重项解析。
+- `kernelorchard/batch.py`。实现 `SurveyBatch`、`JointDataset`、`StationArchive` 与分站记录集中展开。
+- `kernelorchard/linear_gp.py`。实现线性泛函核协方差、联合后验均值与协方差。
+- `kernelorchard/survey.py`。实现 `SurveyPosterior`、`fit_survey`、`survey_log_likelihood` 与 `calibrate_survey`。
+- `kernelorchard/line_receipt.py`。提供测线回执工作流的领域别名聚合入口。
 - `kernelorchard/scaling.py`。实现 Scaling。
 - `kernelorchard/selection.py`。实现 select_batch。
 - `kernelorchard/sensitivity.py`。实现 Contrast、contrast。
@@ -97,4 +108,4 @@
 
 ## 验证边界
 
-编译检查和十条生产工作流基于公开 API。工作流内的有限输入和断言用于本地复现。
+编译检查和原有十条生产工作流基于公开 API；新增 `line_receipt` 覆盖测线回执。工作流内的有限输入和断言用于本地复现。测线扩展另有 `python3 -B example.py line_receipt` 与 `python3 -B -m unittest discover -s tests` 回归检查。

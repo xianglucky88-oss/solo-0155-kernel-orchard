@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from .batch import SurveyBatch
 from .covariance import training_covariance
 from .dataset import Dataset
 from .jitter import stabilized_factor
@@ -21,6 +22,10 @@ class Posterior:
 
 
 def fit(data, kernel, *, normalize=False, max_jitter=1e-5, scaling=None):
+    if isinstance(data, SurveyBatch):
+        from .survey import fit_survey
+
+        return fit_survey(data, kernel, normalize=normalize, max_jitter=max_jitter, scaling=scaling)
     if data.dimension != len(kernel.scales):
         raise ValueError('dataset and kernel dimensions differ')
     training_values = tuple(record.value for record in data.records)

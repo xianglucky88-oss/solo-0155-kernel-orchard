@@ -4,6 +4,7 @@ import json
 import sys
 
 from kernelorchard import (Acquisition, Campaign, Candidate, Dataset, Kernel, Observation,
+                           Receipt, SurveyBatch, WeightedCombination,
                            calibrate, confidence_interval, contrast, fit, joint_prediction,
                            leave_one_out, log_likelihood, predict, select_batch)
 
@@ -114,9 +115,75 @@ def campaign_receipt():
     return campaign.revision
 
 
+def line_receipt():
+    kernel = Kernel((1,), family='rbf')
+    point = Observation((0,), 2.0, 0.25)
+    difference = Receipt(
+        locations=((0,), (1,)), weights=(1.0, -1.0),
+        value=0.4, noise=0.1, key='line-difference',
+    )
+    sum_receipt = Receipt(
+        terms=[((1,), 1.0), ((2,), 1.0)],
+        value=1.7, noise=0.2, key='line-sum',
+    )
+    batch = SurveyBatch(1, [point, difference, sum_receipt])
+    candidates = [Kernel((0.5,), family='rbf'), Kernel((1,), family='rbf'),
+                  Kernel((2,), family='rbf')]
+    result = calibrate(batch, candidates)
+    model = result.model
+
+    point_query = (0.2,)
+    difference_query = WeightedCombination(locations=((0,), (1,)), weights=(1.0, -1.0))
+    sum_query = WeightedCombination(terms=[((1,), 1.0), ((2,), 1.0)])
+    queries = [point_query, difference_query, sum_query]
+    means, covariance = joint_prediction(model, queries)
+
+    for i, query in enumerate(queries):
+        direct = predict(model, query)
+        assert isclose(means[i], direct.mean, abs_tol=1e-12)
+        assert isclose(covariance[i][i], direct.variance, abs_tol=1e-12)
+        for j in range(len(queries)):
+            assert isclose(covariance[i][j], covariance[j][i], abs_tol=1e-14)
+    assert result.scores[result.winner] == max(result.scores)
+    assert isclose(log_likelihood(model), result.scores[result.winner], abs_tol=1e-12)
+
+    # Station archives may partition the same centralized batch arbitrarily.
+    stations = {
+        'north-station': [point, difference],
+        'south-station': [sum_receipt],
+    }
+    grouped = SurveyBatch.from_stations(1, stations)
+    centralized = fit(batch, kernel)
+    grouped_model = fit(grouped, kernel)
+    assert grouped_model.factor == centralized.factor
+    assert grouped_model.alpha == centralized.alpha
+
+    return {
+        'winner': result.winner,
+        'scores': result.scores,
+        'means': means,
+        'covariance': covariance,
+        'station_grouping_invariant': True,
+    }
+
+
 WORKFLOWS = {work.__name__: work for work in (one_point, duplicate_noise, multidimension, joint,
-    calibration, leave_out, interval, proposed_batch, acquisition_modes, campaign_receipt)}
+    calibration, leave_out, interval, proposed_batch, acquisition_modes, campaign_receipt,
+    line_receipt)}
+
+WORKFLOW_ALIASES = {
+    'survey_receipt': 'line_receipt',
+    'survey_line_receipt': 'line_receipt',
+    'line_survey': 'line_receipt',
+    'weighted_receipt': 'line_receipt',
+    'joint_receipt': 'line_receipt',
+    'receipt': 'line_receipt',
+}
 
 if __name__ == '__main__':
     selected = sys.argv[1:] or WORKFLOWS
-    print(json.dumps({name: WORKFLOWS[name]() for name in selected}, allow_nan=False))
+    result = {}
+    for name in selected:
+        workflow_name = WORKFLOW_ALIASES.get(name, name)
+        result[name] = WORKFLOWS[workflow_name]()
+    print(json.dumps(result, allow_nan=False))
